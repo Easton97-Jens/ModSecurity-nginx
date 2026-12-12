@@ -33,7 +33,7 @@ Install these once:
  * [Conan package manager 2.35.0](https://github.com/conan-io/conan/releases/download/2.35.0/conan-2.35.0-windows-x86_64-installer.exe)
    * Required to build libModSecurity v3 on Windows. Step 2 of the [first build](#first-build) creates its default profile.
  * [Git for Windows 2.56.1](https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe)
-   * NOTE: nginx's `auto/configure` and the scripts in `.github/scripts` run in bash, which fails on CRLF line endings (`$'\r': command not found`). Git for Windows checks out with CRLF by default (`core.autocrlf=true`), so the build steps clone nginx and ModSecurity-nginx with `-c core.autocrlf=false`. The Docker image installs Git with LF checkout (see `docker/git.inf`).
+   * NOTE: Git for Windows checks out text files with CRLF line endings by default (`core.autocrlf=true`). Current MSYS2 bash (5.3) runs nginx's `auto/configure`, the module's `config` and the scripts in `.github/scripts` with CRLF line endings too, but other shells do not: bash on Linux or in WSL stops with `$'\r': command not found`. As a precaution, the build steps clone nginx and ModSecurity-nginx with `-c core.autocrlf=false`, so the scripts keep the LF line endings they have in the repositories. The Docker image installs Git with LF checkout (see `docker/git.inf`), and `docker/.gitattributes` keeps LF in `build-nginx.sh`.
  * [Strawberry Perl for Windows 5.42.3.1](https://github.com/StrawberryPerl/Perl-Dist-Strawberry/releases/download/SP_54231_64bit/strawberry-perl-5.42.3.1-64bit.msi)
    * nginx build on Windows requires a native Perl build. The one included in MSYS2 triggers the following error:
         ```
@@ -263,14 +263,14 @@ cp objs/lib/ModSecurity/build/win32/build/Release/libModSecurity.dll objs/
 
 Then build nginx as after a change to ModSecurity-nginx.
 
-**For a newer nginx, or other PCRE2, zlib or OpenSSL versions**, start again in a new nginx directory. In the **MSYS2 shell**, delete the old one:
+**For a newer nginx, or other PCRE2, zlib or OpenSSL versions**, start again in a new nginx directory. Deleting the old one also deletes the ModSecurity-nginx clone of step 3 in it (`objs/lib/ModSecurity-nginx`), with any local changes. Commit and push your changes first, or move the clone out of the way, for example with `mv /c/src/nginx/objs/lib/ModSecurity-nginx /c/src/`. Then, in the **MSYS2 shell**, delete the old directory:
 
 ```bash
 cd /c/src
 rm -rf nginx
 ```
 
-Then run steps 3 to 7 of the [first build](#first-build). Step 2 is only needed again after you installed another Visual Studio version, and the libModSecurity build is faster this time, because Conan keeps its packages.
+Then run steps 3 to 7 of the [first build](#first-build). If you moved the ModSecurity-nginx clone, move it back to `objs/lib/ModSecurity-nginx` in step 3 instead of cloning it. Step 2 is only needed again after you installed another Visual Studio version, and the libModSecurity build is faster this time, because Conan keeps its packages.
 
 After each rebuild, run the [tests](#tests) again in the **command prompt**.
 
